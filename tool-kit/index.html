@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#06090d" />
+  <meta
+    name="description"
+    content="Procedural Asset & Texture Studio — генератор бесшовных PBR-материалов и объектов на Three.js. Часть 1: Material Lab."
+  />
+  <title>Material Lab — Procedural Asset &amp; Texture Studio</title>
+
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./style.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "lil-gui": "https://cdn.jsdelivr.net/npm/lil-gui@0.20.0/dist/lil-gui.esm.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="studio-shell">
+    <main class="viewport" id="viewport">
+      <div class="canvas-host" data-canvas-host></div>
+
+      <div class="screen-atmosphere" aria-hidden="true"></div>
+      <div class="screen-grain" aria-hidden="true"></div>
+      <div class="screen-frame" aria-hidden="true">
+        <span class="screen-corner screen-corner--tl"></span>
+        <span class="screen-corner screen-corner--tr"></span>
+        <span class="screen-corner screen-corner--bl"></span>
+        <span class="screen-corner screen-corner--br"></span>
+      </div>
+
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+              <path d="M24 3.5 41.5 13.7v20.6L24 44.5 6.5 34.3V13.7L24 3.5Z" stroke="currentColor" stroke-width="1.2" />
+              <path d="M24 9.6 36.3 16.6v12.8L24 36.4 11.7 29.4V16.6L24 9.6Z" stroke="currentColor" stroke-width="0.8" opacity="0.55" />
+              <path d="M18 29V19l6-3.4 6 3.4v10l-6 3.4-6-3.4Z" fill="currentColor" opacity="0.16" />
+              <path d="M18 29V19l6-3.4 6 3.4v10l-6 3.4-6-3.4Z" stroke="currentColor" stroke-width="1.1" />
+              <path d="m24 15.6 0 6.9-6 3.4M24 22.5l6 3.4" stroke="currentColor" stroke-width="0.9" opacity="0.8" />
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <span class="eyebrow brand-eyebrow">PROCEDURAL ASSET <i>&amp;</i> TEXTURE STUDIO</span>
+            <span class="brand-title">MATERIAL LAB <span>/ PART 01</span></span>
+          </span>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="readout-cluster" aria-label="Параметры текущего материала">
+            <span class="readout">
+              <span class="readout-label">MAPS</span>
+              <strong class="readout-value" id="hud-map-count">—</strong>
+            </span>
+            <span class="readout">
+              <span class="readout-label">RES</span>
+              <strong class="readout-value" id="hud-resolution">—</strong>
+            </span>
+            <span class="readout">
+              <span class="readout-label">SYNTH</span>
+              <strong class="readout-value" id="hud-generation">—</strong>
+            </span>
+          </div>
+
+          <button class="icon-button topbar-button" id="button-reset-view" type="button" title="Вернуть камеру к объекту" aria-label="Вернуть камеру к объекту">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4.8 9.2A8 8 0 1 1 4 14.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              <path d="M4.4 4.9v4.7h4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="12" cy="12" r="2.2" stroke="currentColor" stroke-width="1.3" />
+            </svg>
+            <span>Вид</span>
+          </button>
+
+          <button class="accent-button topbar-button" id="button-export" type="button" title="Экспортировать материал в .GLB">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3.8v10.4m0 0 4-4m-4 4-4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M4.6 14.7v3.9c0 .9.7 1.6 1.6 1.6h11.6c.9 0 1.6-.7 1.6-1.6v-3.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <span>Экспорт GLB</span>
+          </button>
+        </div>
+      </header>
+
+      <aside class="style-rail" aria-label="Быстрый выбор стиля">
+        <div class="rail-heading">
+          <span class="eyebrow">STYLE MATRIX</span>
+          <span class="rail-count">05</span>
+        </div>
+        <div class="style-list" id="style-list">
+          <div class="rail-skeleton" aria-hidden="true"></div>
+          <div class="rail-skeleton" aria-hidden="true"></div>
+          <div class="rail-skeleton" aria-hidden="true"></div>
+          <div class="rail-skeleton" aria-hidden="true"></div>
+          <div class="rail-skeleton" aria-hidden="true"></div>
+        </div>
+
+        <div class="rail-separator" aria-hidden="true"></div>
+
+        <div class="rail-heading">
+          <span class="eyebrow">SURFACE SET</span>
+          <span class="rail-count">04</span>
+        </div>
+        <div class="surface-list" id="surface-list">
+          <div class="rail-skeleton rail-skeleton--surface" aria-hidden="true"></div>
+          <div class="rail-skeleton rail-skeleton--surface" aria-hidden="true"></div>
+        </div>
+
+        <p class="rail-note" id="rail-note">
+          Пять алгоритмов перестраивают не только цвет, но и рельеф, шероховатость и металличность.
+        </p>
+      </aside>
+
+      <section class="specimen-card" aria-live="polite">
+        <div class="specimen-kicker">
+          <span class="eyebrow">ACTIVE SPECIMEN</span>
+          <span class="specimen-code" id="specimen-code">STONE · 001</span>
+        </div>
+        <h2 class="specimen-title" id="specimen-title">BASALT VEIN</h2>
+        <p class="specimen-subtitle" id="specimen-subtitle">Ячейки Вороного · сколы · зернистость</p>
+        <div class="specimen-meta">
+          <span class="specimen-chip"><i class="chip-pulse" aria-hidden="true"></i><span id="specimen-style">Stylized</span></span>
+          <span class="specimen-chip" id="specimen-seed">seed 814731</span>
+          <span class="specimen-chip" id="specimen-res">512 × 512</span>
+        </div>
+      </section>
+
+      <aside class="control-dock" aria-label="Параметры материала">
+        <div class="dock-header">
+          <span class="eyebrow">PARAMETRIC CONSOLE</span>
+          <span class="dock-state" id="dock-state"><i aria-hidden="true"></i><span>LIVE</span></span>
+        </div>
+        <div class="control-panel" id="control-panel"></div>
+        <div class="dock-footer">
+          <span>SEEDED · DETERMINISTIC</span>
+          <span id="dock-revision">R01</span>
+        </div>
+      </aside>
+
+      <section class="map-bay" aria-label="Карты PBR-материала">
+        <header class="map-bay-header">
+          <span class="eyebrow">PBR MAP INSPECTOR</span>
+          <span class="map-bay-meta" id="map-bay-meta">Ожидание синтеза</span>
+        </header>
+        <div class="map-strip" id="map-strip">
+          <button class="map-card" type="button" data-map="albedo">
+            <span class="map-thumb"><canvas width="160" height="160" data-thumb="albedo"></canvas><span class="map-zoom" aria-hidden="true">↗</span></span>
+            <span class="map-copy"><strong>ALBEDO</strong><small>sRGB</small></span>
+          </button>
+          <button class="map-card" type="button" data-map="normal">
+            <span class="map-thumb"><canvas width="160" height="160" data-thumb="normal"></canvas><span class="map-zoom" aria-hidden="true">↗</span></span>
+            <span class="map-copy"><strong>NORMAL</strong><small>OpenGL</small></span>
+          </button>
+          <button class="map-card" type="button" data-map="roughness">
+            <span class="map-thumb"><canvas width="160" height="160" data-thumb="roughness"></canvas><span class="map-zoom" aria-hidden="true">↗</span></span>
+            <span class="map-copy"><strong>ROUGH</strong><small>Linear</small></span>
+          </button>
+          <button class="map-card" type="button" data-map="metalness">
+            <span class="map-thumb"><canvas width="160" height="160" data-thumb="metalness"></canvas><span class="map-zoom" aria-hidden="true">↗</span></span>
+            <span class="map-copy"><strong>METAL</strong><small>Linear</small></span>
+          </button>
+          <button class="map-card" type="button" data-map="emissive">
+            <span class="map-thumb"><canvas width="160" height="160" data-thumb="emissive"></canvas><span class="map-zoom" aria-hidden="true">↗</span></span>
+            <span class="map-copy"><strong>EMISSIVE</strong><small>sRGB</small></span>
+          </button>
+        </div>
+      </section>
+
+      <footer class="statusbar">
+        <div class="generation-status" aria-live="polite">
+          <div class="status-line">
+            <span id="status-label">Инициализация студии</span>
+            <span id="status-percent">0%</span>
+          </div>
+          <div class="status-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="status-progress">
+            <span id="status-bar"></span>
+          </div>
+        </div>
+        <p class="viewport-hint">
+          <span><kbd>ЛКМ</kbd> вращение</span>
+          <span><kbd>Колесо</kbd> масштаб</span>
+          <span><kbd>ПКМ</kbd> панорама</span>
+        </p>
+        <div class="status-ready" id="status-ready">
+          <i aria-hidden="true"></i>
+          <span id="status-ready-label">BOOT</span>
+        </div>
+      </footer>
+
+      <div class="toast-stack" id="toast-stack" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <div class="loader" id="loader" role="status" aria-live="polite">
+    <div class="loader-backdrop" aria-hidden="true"></div>
+    <div class="loader-panel">
+      <div class="loader-mark" aria-hidden="true">
+        <span class="loader-ring loader-ring--outer"></span>
+        <span class="loader-ring loader-ring--inner"></span>
+        <svg viewBox="0 0 64 64" fill="none">
+          <path d="M32 6 55 19v26L32 58 9 45V19L32 6Z" stroke="currentColor" stroke-width="0.8" />
+          <path d="M32 16.5 46 24.5v15L32 47.5 18 39.5v-15L32 16.5Z" stroke="currentColor" stroke-width="0.55" opacity="0.5" />
+          <path d="M24 39V25l8-4.6 8 4.6v14l-8 4.6L24 39Z" fill="currentColor" opacity="0.12" />
+          <path d="M24 39V25l8-4.6 8 4.6v14l-8 4.6L24 39Z" stroke="currentColor" stroke-width="1" />
+        </svg>
+      </div>
+
+      <span class="eyebrow loader-eyebrow">PROCEDURAL ASSET <i>&amp;</i> TEXTURE STUDIO</span>
+      <h2 class="loader-title">Синтез материала</h2>
+      <p class="loader-copy" id="loader-copy">Инициализируем сцену и подготавливаем шумовые поля…</p>
+
+      <div class="loader-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loader-progress">
+        <span id="loader-bar"></span>
+      </div>
+      <div class="loader-meta">
+        <span id="loader-percent">0%</span>
+        <span id="loader-phase">BOOT</span>
+      </div>
+
+      <p class="loader-foot" id="loader-foot">512² PBR · 4 SURFACES · 5 STYLES · SEED 814731</p>
+      <button class="accent-button loader-retry" id="loader-retry" type="button" hidden>Перезагрузить студию</button>
+
+      <noscript>
+        <p class="loader-copy">Для запуска студии требуется JavaScript и поддержка WebGL 2.</p>
+      </noscript>
+    </div>
+  </div>
+
+  <dialog class="studio-dialog map-dialog" id="map-dialog">
+    <div class="dialog-head">
+      <div>
+        <span class="eyebrow">MAP INSPECTOR</span>
+        <h2 id="map-dialog-title">ALBEDO</h2>
+      </div>
+      <button class="icon-button dialog-close" type="button" data-close-dialog="map-dialog" aria-label="Закрыть инспектор карт">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+    <div class="map-dialog-grid">
+      <div class="map-dialog-visual">
+        <div class="map-dialog-gridlines" aria-hidden="true"></div>
+        <img id="map-dialog-image" alt="Увеличенная карта материала" />
+      </div>
+      <div class="map-dialog-copy">
+        <span class="eyebrow" id="map-dialog-kicker">BASE COLOR / SRGB</span>
+        <p id="map-dialog-description">Основной цвет материала.</p>
+        <dl class="map-dialog-meta" id="map-dialog-meta">
+          <div><dt>Размер</dt><dd id="map-dialog-resolution">512 × 512</dd></div>
+          <div><dt>Формат</dt><dd>RGBA · PNG</dd></div>
+          <div><dt>Цветовое пространство</dt><dd id="map-dialog-colorspace">sRGB</dd></div>
+          <div><dt>Фильтрация</dt><dd id="map-dialog-filter">Linear mipmap</dd></div>
+        </dl>
+        <p class="map-dialog-note">Карта сгенерирована детерминированно из текущего seed и встраивается в GLB как PNG-изображение.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="studio-dialog export-dialog" id="export-dialog">
+    <div class="dialog-head">
+      <div>
+        <span class="eyebrow">GLB EXPORT</span>
+        <h2 id="export-dialog-title">Материал упакован</h2>
+      </div>
+      <button class="icon-button dialog-close" type="button" data-close-dialog="export-dialog" aria-label="Закрыть отчёт экспорта">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+    <div class="export-hero">
+      <span class="export-check" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="m5 12.6 4.5 4.4L19 6.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </span>
+      <div>
+        <p class="export-filename" id="export-filename">procedural-material.glb</p>
+        <p class="export-subline" id="export-subline">Текстуры встроены в бинарный glTF</p>
+      </div>
+    </div>
+    <div class="export-stats">
+      <div class="export-stat"><span>Размер файла</span><strong id="export-size">—</strong></div>
+      <div class="export-stat"><span>Меши</span><strong id="export-meshes">—</strong></div>
+      <div class="export-stat"><span>Материалы</span><strong id="export-materials">—</strong></div>
+      <div class="export-stat"><span>Текстуры</span><strong id="export-textures">—</strong></div>
+      <div class="export-stat"><span>Встроенные изображения</span><strong id="export-embedded">—</strong></div>
+      <div class="export-stat"><span>Треугольники</span><strong id="export-triangles">—</strong></div>
+    </div>
+    <p class="export-note" id="export-note">Studio floor, lights и служебные помощники исключены из файла. Материал использует glTF metallic-roughness.</p>
+    <div class="dialog-actions">
+      <button class="ghost-button" type="button" id="button-download-again">Скачать ещё раз</button>
+      <button class="accent-button" type="button" id="button-close-export">Готово</button>
+    </div>
+  </dialog>
+
+  <noscript>
+    <div class="no-script">
+      <h1>Нужен JavaScript</h1>
+      <p>Procedural Asset &amp; Texture Studio собирает геометрию и PBR-текстуры в браузере с помощью WebGL 2.</p>
+    </div>
+  </noscript>
+
+  <script>
+    window.setTimeout(function () {
+      if (window.__PAS_STUDIO_BOOTED) return;
+      var loader = document.getElementById('loader');
+      if (!loader || loader.classList.contains('is-hidden') || loader.classList.contains('is-error')) return;
+
+      var copy = document.getElementById('loader-copy');
+      var phase = document.getElementById('loader-phase');
+      var retry = document.getElementById('loader-retry');
+
+      if (copy) {
+        copy.textContent =
+          'Не удалось загрузить ES-модули Three.js. Проверьте подключение к интернету и доступ к cdn.jsdelivr.net, затем перезагрузите студию.';
+      }
+      if (phase) phase.textContent = 'BOOT TIMEOUT';
+      if (retry) {
+        retry.hidden = false;
+        retry.onclick = function () {
+          window.location.reload();
+        };
+      }
+    }, 15000);
+  </script>
+
+  <script type="module" src="./App.js"></script>
+</body>
+</html>

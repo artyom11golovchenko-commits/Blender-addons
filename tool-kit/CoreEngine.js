@@ -863,8 +863,13 @@ export class CoreEngine extends EventTarget {
     if (this.gridHelper) this.gridHelper.visible = Boolean(visible);
   }
 
-  setPlithVisible(visible) {
+  setPlinthVisible(visible) {
     if (this.plinth) this.plinth.visible = Boolean(visible);
+  }
+
+  /** Legacy alias kept so older call sites do not break. */
+  setPlithVisible(visible) {
+    this.setPlinthVisible(visible);
   }
 
   setDustVisible(visible) {
